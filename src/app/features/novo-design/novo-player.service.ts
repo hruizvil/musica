@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { DataService } from '../../core/services/data.service';
+import { StatsService } from '../../core/services/stats.service';
 import { Song } from '../../core/models/song.model';
 import { YtPlayer, YT_ENDED, loadYouTubeApi } from '../../shared/components/youtube-embed/youtube-api';
 import { NovoLangService } from './novo-lang.service';
@@ -46,6 +47,7 @@ export interface PlayItem {
 export class NovoPlayerService {
   private data = inject(DataService);
   private lang = inject(NovoLangService);
+  private stats = inject(StatsService);
 
   readonly queue = signal<PlayItem[]>([]);
   readonly index = signal(0);
@@ -89,6 +91,8 @@ export class NovoPlayerService {
   private wantPlay = false;
   /** Set when a new item starts, so the same video (a toque demo shared by two songs) plays again from the top. */
   private restart = false;
+  /** The current item's play has been counted; repeats and resumes don't count again. */
+  private counted = false;
   private ticker?: ReturnType<typeof setInterval>;
 
   // ── Starting playback ──
@@ -265,6 +269,7 @@ export class NovoPlayerService {
     this.minimized.set(false);
     this.wantPlay = true;
     this.restart = true;
+    this.counted = false;
     this.sync();
   }
 
@@ -314,6 +319,7 @@ export class NovoPlayerService {
   private onState(state: number): void {
     if (state === YT_PLAYING) {
       this.playing.set(true);
+      this.countPlay();
       this.player?.setPlaybackRate(this.rate());
       clearInterval(this.ticker);
       // A quarter second is fine enough for a part to end where it was marked.
@@ -336,6 +342,15 @@ export class NovoPlayerService {
       else if (this.hasNext()) this.next();
       else this.playing.set(false);
     }
+  }
+
+  /** A song's play counts for the song, even when its toque's video stands in for a recording. */
+  private countPlay(): void {
+    if (this.counted) return;
+    this.counted = true;
+    const item = this.current();
+    if (item?.songId) this.stats.count('play', item.songId);
+    else if (item?.toqueId) this.stats.count('toque', item.toqueId);
   }
 
   private songItem(s: Song): PlayItem {

@@ -1,18 +1,23 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GAP_LABEL, Gap, StudioService, shortDate } from './studio.service';
+import { StudioListenersComponent } from './studio-listeners.component';
 
-/** The admin's landing page: what the library is missing, and what was added lately. */
+/** The admin's landing page: who's listening, what the library is missing, and what was added lately. */
 @Component({
   selector: 'app-studio-overview',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, StudioListenersComponent],
   template: `
     <div class="max-w-[1100px] px-4 md:px-8 py-5 md:py-7 pb-28 md:pb-10 flex flex-col gap-5 md:gap-6">
       <div>
         <div class="text-[var(--n-tx3)] font-semibold text-[14px]">{{ greeting() }}</div>
         <h1 class="n-disp text-[21px] md:text-[25px] font-semibold tracking-[-0.01em] mt-0.5">Here's the library today</h1>
       </div>
+
+      <app-studio-listeners />
+
+      <h2 class="n-disp text-[18px] font-semibold pt-4 md:pt-5 border-t border-[var(--n-line)]">Library</h2>
 
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 md:gap-3.5">
         @for (t of tiles(); track t.label) {

@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { DataService } from '../../core/services/data.service';
 import { FirebaseService } from '../../core/services/firebase.service';
 import { FavoritesService } from '../../core/services/favorites.service';
+import { StatsService } from '../../core/services/stats.service';
 import { Song } from '../../core/models/song.model';
 import { NovoPlayerService } from './novo-player.service';
 import { NovoCoverComponent, NovoIconComponent } from './novo-ui';
@@ -170,6 +171,7 @@ export class NovoCantigaComponent implements OnDestroy {
   readonly L = inject(NovoLangService);
   private content = inject(NovoContentService);
   private seo = inject(NovoSeoService);
+  private stats = inject(StatsService);
 
   id = input.required<string>();
 
@@ -217,6 +219,10 @@ export class NovoCantigaComponent implements OnDestroy {
   private shareTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
+    effect(() => {
+      const s = this.song();
+      if (s) this.stats.view(s.id);
+    });
     effect(() => {
       const s = this.song(); const d = this.L.s();
       if (!s) {

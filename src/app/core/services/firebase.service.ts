@@ -386,4 +386,49 @@ export class FirebaseService {
     const { db, f } = await this.ready();
     await f.deleteDoc(f.doc(db, 'songs_extra', songId));
   }
+
+  // ── Stats ─────────────────────────────────────────────────────────────────
+
+  /** Adds 1 to one of today's counters, e.g. `play_<songId>` (see stats_daily in firestore.rules). */
+  async bumpStat(counter: string): Promise<void> {
+    const { db, f } = await this.ready();
+    const day = String(Math.floor(Date.now() / DAY_MS));
+    await f.setDoc(f.doc(db, 'stats_daily', day), { [counter]: f.increment(1), last: counter }, { merge: true });
+  }
+
+  /** Every day's counters, oldest first. Admins only. */
+  async getDailyStats(): Promise<DailyStats[]> {
+    const { db, f } = await this.ready();
+    const snap = await f.getDocs(f.collection(db, 'stats_daily'));
+    return snap.docs
+      .map(d => {
+        const { last: _last, ...counts } = d.data();
+        return { day: Number(d.id), counts: counts as Record<string, number> };
+      })
+      .sort((a, b) => a.day - b.day);
+  }
+
+  /** Each user's sign-up date and lists, without who they are. Admins only. */
+  async getUserActivity(): Promise<UserActivity[]> {
+    const { db, f } = await this.ready();
+    const snap = await f.getDocs(f.collection(db, 'users'));
+    return snap.docs.map(d => {
+      const data = d.data();
+      return { createdAt: data['createdAt'] ?? null, favorites: data['favorites'] ?? [], learned: data['learnedSongs'] ?? [] };
+    });
+  }
+}
+
+export const DAY_MS = 86_400_000;
+
+/** One UTC day of counters; `day` is days since 1970. */
+export interface DailyStats {
+  day: number;
+  counts: Record<string, number>;
+}
+
+export interface UserActivity {
+  createdAt: string | null;
+  favorites: string[];
+  learned: string[];
 }

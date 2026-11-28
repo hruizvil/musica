@@ -29,8 +29,32 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
     }
+    // A user keeps their own lists; membershipActive is written only by the Stripe webhook
+    // (Admin SDK, which bypasses these rules). Admins may read every user for the stats.
     match /users/{userId} {
-      allow read, write: if request.auth.uid == userId;
+      allow read: if request.auth != null && (request.auth.uid == userId || isAdmin());
+      allow create: if request.auth != null && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['email', 'displayName', 'membershipActive', 'createdAt', 'favorites', 'learnedSongs'])
+        && request.resource.data.get('membershipActive', false) == false;
+      allow update: if request.auth != null && request.auth.uid == userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email', 'displayName', 'favorites', 'learnedSongs']);
+    }
+
+    // Anonymous play/view counters, one doc per UTC day (id = days since 1970). Each write adds
+    // exactly 1 to one counter, named in `last`, on today's or yesterday's doc; only admins read.
+    match /stats_daily/{day} {
+      function today() { return math.floor(request.time.toMillis() / 86400000); }
+      function counter() { return request.resource.data.last; }
+      function validDay() { return day.matches('^[0-9]{5,6}$') && int(day) >= today() - 1 && int(day) <= today(); }
+      function validCounter() { return counter() is string && counter().matches('^(play|view|toque)_[a-z0-9-]{1,100}$'); }
+
+      allow read: if isAdmin();
+      allow create: if validDay() && validCounter()
+        && request.resource.data.keys().hasOnly([counter(), 'last'])
+        && request.resource.data[counter()] == 1;
+      allow update: if validDay() && validCounter()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([counter(), 'last'])
+        && request.resource.data[counter()] == resource.data.get(counter(), 0) + 1;
     }
   }
 }

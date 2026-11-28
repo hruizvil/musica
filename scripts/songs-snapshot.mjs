@@ -24,7 +24,9 @@ const decode = v =>
   : 'arrayValue' in v ? (v.arrayValue.values ?? []).map(decode)
   : 'mapValue' in v ? fields(v.mapValue.fields ?? {})
   : null;
-const fields = f => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, decode(v)]));
+// Firestore returns fields in no fixed order; sorting keeps the file identical when nothing changed.
+const byKey = ([a], [b]) => (a < b ? -1 : a > b ? 1 : 0);
+const fields = f => Object.fromEntries(Object.entries(f).sort(byKey).map(([k, v]) => [k, decode(v)]));
 const docId = d => d.name.slice(d.name.lastIndexOf('/') + 1);
 
 async function list(collection) {
@@ -44,7 +46,7 @@ const previous = JSON.parse(readFileSync(OUT, 'utf8'));
 async function patterns() {
   try {
     const docs = await list('toque_patterns');
-    return Object.fromEntries(docs.map(d => [docId(d), fields(d.fields ?? {})]));
+    return Object.fromEntries(docs.map(d => [docId(d), fields(d.fields ?? {})]).sort(byKey));
   } catch (err) {
     console.warn(`songs-remote.json: toque patterns unavailable (${err.message}); keeping the previous ones`);
     return previous.patterns ?? {};
@@ -53,13 +55,17 @@ async function patterns() {
 
 try {
   const [overrides, extra, pats] = await Promise.all([list('song_overrides'), list('songs_extra'), patterns()]);
-  const snapshot = {
-    fetchedAt: new Date().toISOString(),
-    overrides: Object.fromEntries(overrides.map(d => [docId(d), fields(d.fields ?? {})])),
-    extra: extra.map(d => fields(d.fields ?? {})),
+  const data = {
+    overrides: Object.fromEntries(overrides.map(d => [docId(d), fields(d.fields ?? {})]).sort(byKey)),
+    extra: extra.map(d => fields(d.fields ?? {})).sort((a, b) => byKey([a.id], [b.id])),
     patterns: pats,
   };
-  writeFileSync(OUT, JSON.stringify(snapshot, null, 1) + '\n');
+  const { fetchedAt: _, ...previousData } = previous;
+  // Only rewrite (and restamp) the file when the data really changed, so a build with no
+  // edits leaves it untouched.
+  if (JSON.stringify(data) !== JSON.stringify(previousData)) {
+    writeFileSync(OUT, JSON.stringify({ fetchedAt: new Date().toISOString(), ...data }, null, 1) + '\n');
+  }
   console.log(`songs-remote.json: ${overrides.length} edits, ${extra.length} added songs, ${Object.keys(pats).length} toque patterns`);
 } catch (err) {
   console.warn(`songs-remote.json: Firestore unavailable (${err.message}); keeping the snapshot from ${previous.fetchedAt}`);

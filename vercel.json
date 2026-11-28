@@ -15,6 +15,12 @@
   "trailingSlash": false,
   "redirects": [
     {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "abada-musica.vercel.app" }],
+      "destination": "https://capoeiramusic.com/:path*",
+      "permanent": true
+    },
+    {
       "source": "/novo",
       "destination": "/",
       "permanent": true

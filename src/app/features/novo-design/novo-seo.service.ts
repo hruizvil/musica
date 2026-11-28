@@ -3,7 +3,7 @@ import { Meta, Title } from '@angular/platform-browser';
 import { NovoLangService } from './novo-lang.service';
 
 /** The public address the site is served from. Canonical and hreflang links must be absolute. */
-export const SITE_ORIGIN = 'https://abada-musica.vercel.app';
+export const SITE_ORIGIN = 'https://capoeiramusic.com';
 const DEFAULT_IMAGE = SITE_ORIGIN + '/og.png';
 
 export interface PageSeo {

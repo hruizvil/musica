@@ -4,7 +4,7 @@
 // Private pages (sign-in, the signed-in lists) are left out; they are noindex anyway.
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const ORIGIN = 'https://abada-musica.vercel.app';
+const ORIGIN = 'https://capoeiramusic.com';
 const DIST = 'dist/capoeira-musica-library';
 const PRIVATE = new Set(['/login', '/curtidas']);
 

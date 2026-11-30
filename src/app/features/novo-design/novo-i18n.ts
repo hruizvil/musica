@@ -78,7 +78,7 @@ const EN = {
   likedNone: 'No liked songs yet. Tap the heart on a song to keep it here.', seeSongs: 'See the songs',
 
   // Player
-  player: 'Player', playerAndVideo: 'Player and video', previous: 'Previous', next: 'Next', repeat: 'Repeat', speed: 'Speed',
+  player: 'Player', playerAndVideo: 'Player and video', previous: 'Previous', next: 'Next', repeat: 'Repeat', speed: 'Speed', volume: 'Volume', mute: 'Mute', unmute: 'Unmute',
   prevLine: 'Previous line', nextLine: 'Next line', showVideo: 'Show video', hideVideo: 'Hide video (pauses)', closePlayer: 'Close player',
   moreControls: 'More controls', playPauseHint: 'Play / pause (space bar)', moveVideo: 'Move the video (drag; swipe sideways to tuck it away; double-tap to put it back)', showPlayer: 'Show the player', tuckVideo: 'Tuck the video to the side (pauses)',
   repeatOff: 'Off', repeatAll: 'Whole song', repeatPart: 'A part', repeatBadgeAll: 'ALL', repeatBadgePart: 'PART',
@@ -177,7 +177,7 @@ const PT: Dict = {
   learnedNone: 'Nenhuma cantiga marcada como aprendida ainda. Abra uma cantiga e toque em “Aprendi”.',
   likedNone: 'Nenhuma curtida ainda. Toque no coração de uma cantiga para guardá-la aqui.', seeSongs: 'Ver as cantigas',
 
-  player: 'Player', playerAndVideo: 'Player e vídeo', previous: 'Anterior', next: 'Próxima', repeat: 'Repetir', speed: 'Velocidade',
+  player: 'Player', playerAndVideo: 'Player e vídeo', previous: 'Anterior', next: 'Próxima', repeat: 'Repetir', speed: 'Velocidade', volume: 'Volume', mute: 'Silenciar', unmute: 'Ativar som',
   prevLine: 'Linha anterior', nextLine: 'Próxima linha', showVideo: 'Mostrar vídeo', hideVideo: 'Esconder vídeo (pausa)', closePlayer: 'Fechar player',
   moreControls: 'Mais controles', playPauseHint: 'Tocar / pausar (barra de espaço)', moveVideo: 'Mover o vídeo (arraste; deslize para o lado para guardar; toque duas vezes para voltar)', showPlayer: 'Mostrar o player', tuckVideo: 'Guardar o vídeo ao lado (pausa)',
   repeatOff: 'Desligado', repeatAll: 'Música inteira', repeatPart: 'Um trecho', repeatBadgeAll: 'TUDO', repeatBadgePart: 'TRECHO',

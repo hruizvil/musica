@@ -25,7 +25,7 @@ export const BEAT_MS = 420;
     <div class="max-w-[900px] px-4 md:px-8 py-5 md:py-7 pb-16 flex flex-col gap-5">
       <div>
         <h1 class="n-disp text-[21px] md:text-[24px] font-semibold">Toques</h1>
-        <p class="m-0 mt-1 text-[14px] text-[var(--n-tx2)]">{{ withPattern() }} of {{ toques().length }} have a berimbau pattern. Open a toque to tap its pattern in and hear it.</p>
+        <p class="m-0 mt-1 text-[14px] text-[var(--n-tx2)]">{{ withVideo() }} of {{ toques().length }} have a demo video. {{ withPattern() }} also have a berimbau pattern you can tap in and hear — optional, since many rhythms aren't played on the berimbau.</p>
       </div>
 
       @for (g of groups(); track g.key) {
@@ -40,8 +40,13 @@ export const BEAT_MS = 420;
                   [class]="playing() === t.id ? 'bg-[var(--n-acc)] text-[#101114]' : 'bg-[var(--n-raise)] text-[var(--n-tx)]'">
                   <app-novo-icon [name]="playing() === t.id ? 'pause' : 'play'" [size]="16" />
                 </button>
-                <a [routerLink]="['/admin/toques', t.id]" class="flex-1 min-w-0 flex flex-col md:flex-row md:items-center gap-0.5 md:gap-3">
-                  <span class="font-bold truncate md:w-[240px] md:shrink-0">{{ t.name }}</span>
+                <a [routerLink]="['/admin/toques', t.id]" class="flex-1 min-w-0 flex flex-col md:flex-row md:items-center gap-1 md:gap-3">
+                  <span class="flex items-center gap-2 min-w-0 md:w-[240px] md:shrink-0">
+                    <span class="font-bold truncate">{{ t.name }}</span>
+                    @if (hasVideo(t)) {
+                      <span class="shrink-0 inline-flex items-center gap-1 rounded-full pl-1.5 pr-2 py-0.5 text-[11px] font-bold bg-[var(--n-ok-bg)] text-[var(--n-ok)]"><app-novo-icon name="video" [size]="12" />Video</span>
+                    }
+                  </span>
                   @if (pattern(t.id); as seq) {
                     <span class="flex flex-wrap gap-1">
                       @for (s of seq; track $index; let i = $index) {
@@ -49,7 +54,7 @@ export const BEAT_MS = 420;
                       }
                     </span>
                   } @else {
-                    <span class="self-start rounded-full px-2.5 py-0.5 text-[11.5px] font-bold bg-[var(--n-warn-bg)] text-[var(--n-warn)]">No pattern yet</span>
+                    <span class="self-start rounded-full px-2.5 py-0.5 text-[11.5px] font-bold bg-[var(--n-raise)] text-[var(--n-tx3)]">No berimbau pattern</span>
                   }
                 </a>
                 <a [routerLink]="['/admin/toques', t.id]" class="text-[13px] font-bold text-[var(--n-tx2)] shrink-0 px-2 py-2">{{ pattern(t.id) ? 'Edit' : 'Add' }}</a>
@@ -66,6 +71,7 @@ export class StudioToquesComponent implements OnDestroy {
   readonly name = STROKE_NAME;
   readonly toques = this.data.toques;
   readonly withPattern = computed(() => this.toques().filter(t => this.pattern(t.id)).length);
+  readonly withVideo = computed(() => this.toques().filter(t => this.hasVideo(t)).length);
   readonly groups = computed(() => GROUPS
     .map(g => ({ ...g, items: this.toques().filter(t => t.category === g.key) }))
     .filter(g => g.items.length));
@@ -76,6 +82,11 @@ export class StudioToquesComponent implements OnDestroy {
   private timer?: ReturnType<typeof setInterval>;
 
   pattern(id: string): Stroke[] | null { return this.data.patterns()[id] ?? null; }
+
+  /** A toque offers a video when one is indexed to it, or it carries its own link (toques.json). */
+  hasVideo(t: Toque): boolean {
+    return !!this.data.videosByToque().get(t.id)?.length || !!t.videoLinks?.length;
+  }
 
   chip(s: Stroke, on: boolean): string {
     if (on) return 'bg-[var(--n-acc)] text-[#101114]';

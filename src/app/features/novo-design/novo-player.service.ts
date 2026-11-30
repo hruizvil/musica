@@ -10,11 +10,15 @@ import { LyricLine, lyricLines, songColor, toqueColor, youTubeId } from './novo-
 interface YtFull extends YtPlayer {
   pauseVideo(): void;
   loadVideoById(options: { videoId: string; startSeconds?: number }): void;
+  setVolume(volume: number): void;
+  mute(): void;
+  unMute(): void;
 }
 
 const YT_PLAYING = 1;
 const YT_PAUSED = 2;
 const RATE_KEY = 'novo-rate';
+const VOL_KEY = 'novo-vol';
 /** A song's chosen part, remembered per video on this device. */
 const PART_KEY = 'novo-part-';
 
@@ -64,6 +68,10 @@ export class NovoPlayerService {
   readonly time = signal(0);
   readonly duration = signal(0);
   readonly rate = signal<number>(this.storedRate());
+  /** 0–100, remembered per device. YouTube's own slider is tiny in a 200px embed, so the
+   *  strip carries its own; the API ignores it on iOS, where the hardware keys rule. */
+  readonly volume = signal<number>(this.storedVolume());
+  readonly muted = signal(false);
   readonly line = signal(0);
   readonly minimized = signal(false);
   /** Tucked against a screen edge (a small tab stays). Tucked means hidden, so it pauses; "resume" says whether to play again on return. */
@@ -142,6 +150,22 @@ export class NovoPlayerService {
   cycleRate(): void {
     const order = [1, 0.75, 0.5];
     this.setRate(order[(order.indexOf(this.rate()) + 1) % order.length]);
+  }
+
+  setVolume(v: number): void {
+    const vol = Math.max(0, Math.min(100, Math.round(v)));
+    this.volume.set(vol);
+    try { localStorage.setItem(VOL_KEY, String(vol)); } catch { /* ignore */ }
+    if (this.muted() && vol > 0) { this.muted.set(false); this.player?.unMute(); }
+    this.player?.setVolume(vol);
+  }
+
+  toggleMute(): void {
+    const mute = !this.muted();
+    this.muted.set(mute);
+    if (mute) { this.player?.mute(); return; }
+    this.player?.unMute();
+    if (this.volume() === 0) this.setVolume(50); else this.player?.setVolume(this.volume());
   }
 
   toggleLoop(): void { this.setRepeat(this.repeat() === 'off' ? 'all' : 'off'); }
@@ -306,6 +330,8 @@ export class NovoPlayerService {
         events: {
           onReady: () => {
             this.player?.setPlaybackRate(this.rate());
+            this.player?.setVolume(this.volume());
+            if (this.muted()) this.player?.mute();
             if (this.wantPlay) this.player?.playVideo();
             // The item may have changed while the API loaded.
             if (this.current()?.videoId && this.current()!.videoId !== this.loadedId) this.sync();
@@ -376,5 +402,13 @@ export class NovoPlayerService {
       if (r === 0.5 || r === 0.75 || r === 1) return r;
     } catch { /* ignore */ }
     return 1;
+  }
+
+  private storedVolume(): number {
+    try {
+      const v = Number(localStorage.getItem(VOL_KEY));
+      if (Number.isFinite(v) && v >= 0 && v <= 100) return Math.round(v);
+    } catch { /* ignore */ }
+    return 100;
   }
 }

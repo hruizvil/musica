@@ -89,6 +89,19 @@ import { plainText, seedOf } from './novo-data';
             @if (badge(); as b) { <span class="absolute -top-0.5 -right-1 rounded-md px-1 text-[9px] leading-[14px] font-extrabold bg-[var(--n-acc-tx)] text-[var(--n-surf)]">{{ b }}</span> }
           </button>
           <button type="button" (click)="player.cycleRate()" [attr.aria-label]="L.s().speed" class="h-8 px-2.5 rounded-lg border border-[var(--n-line)] text-xs font-extrabold tabular-nums">{{ rateLabel() }}</button>
+          <div class="relative">
+            <button type="button" (click)="volumeOpen.set(!volumeOpen())" [disabled]="!item.videoId" [attr.aria-expanded]="volumeOpen()" [attr.aria-label]="L.s().volume" [attr.title]="L.s().volume"
+              class="w-11 h-11 rounded-full flex items-center justify-center text-[var(--n-tx2)] disabled:opacity-35" [style.background]="volumeOpen() ? 'var(--n-line)' : null"><app-novo-icon [name]="volumeIcon()" [size]="19" /></button>
+            @if (volumeOpen()) {
+              <div class="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 w-[224px] rounded-2xl bg-[var(--n-surf)] border border-[var(--n-line)] shadow-[0_18px_50px_rgba(0,0,0,0.25)] p-3 flex items-center gap-2.5">
+                <button type="button" (click)="player.toggleMute()" [attr.aria-label]="player.muted() ? L.s().unmute : L.s().mute" [attr.title]="player.muted() ? L.s().unmute : L.s().mute"
+                  class="w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-[var(--n-tx2)]"><app-novo-icon [name]="volumeIcon()" [size]="18" /></button>
+                <input type="range" min="0" max="100" step="1" [value]="player.muted() ? 0 : player.volume()" (input)="player.setVolume(+$any($event.target).value)"
+                  [attr.aria-label]="L.s().volume" class="flex-1 h-1.5 cursor-pointer accent-[var(--n-acc)]" />
+                <span class="w-7 text-right text-[12px] font-bold tabular-nums text-[var(--n-tx3)]">{{ player.muted() ? 0 : player.volume() }}</span>
+              </div>
+            }
+          </div>
         </div>
 
         <div class="min-w-0 flex items-center gap-2">
@@ -247,6 +260,10 @@ export class NovoPlayerComponent implements OnDestroy {
   });
 
   readonly repeatOpen = signal(false);
+  readonly volumeOpen = signal(false);
+  /** The speaker icon reflects the level: muted/0, low (<50), or full. */
+  readonly volumeIcon = computed(() =>
+    this.player.muted() || this.player.volume() === 0 ? 'mute' : this.player.volume() < 50 ? 'volume-low' : 'volume');
   /** A short correction under the part buttons ("tap Start here first"), cleared after a moment. */
   readonly repeatMsg = signal('');
   private msgTimer?: ReturnType<typeof setTimeout>;

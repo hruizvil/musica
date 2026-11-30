@@ -5,6 +5,7 @@ import { Song } from '../../core/models/song.model';
 import { YtPlayer, YT_ENDED, loadYouTubeApi } from '../../shared/components/youtube-embed/youtube-api';
 import { NovoLangService } from './novo-lang.service';
 import { LyricLine, lyricLines, songColor, toqueColor, youTubeId } from './novo-data';
+import { clampVolume, readStoredVolume, writeStoredVolume } from './volume';
 
 /** The few player calls this design needs beyond the site's shared typings. */
 interface YtFull extends YtPlayer {
@@ -18,7 +19,6 @@ interface YtFull extends YtPlayer {
 const YT_PLAYING = 1;
 const YT_PAUSED = 2;
 const RATE_KEY = 'novo-rate';
-const VOL_KEY = 'novo-vol';
 /** A song's chosen part, remembered per video on this device. */
 const PART_KEY = 'novo-part-';
 
@@ -59,6 +59,8 @@ export class NovoPlayerService {
   /** Off, the whole video, or a part of it (from `part.a` to `part.b`). */
   readonly repeat = signal<RepeatMode>('off');
   readonly part = signal<RepeatPart>({ a: null, b: null });
+  /** The name of a part the admin timed ("Chorus"), while it is the one repeating. */
+  readonly partLabel = signal<string | null>(null);
   /** Kept for the controls that only need on/off. */
   readonly loop = computed(() => this.repeat() !== 'off');
   readonly partReady = computed(() => this.repeat() === 'part' && this.part().a !== null && this.part().b !== null);
@@ -70,7 +72,7 @@ export class NovoPlayerService {
   readonly rate = signal<number>(this.storedRate());
   /** 0–100, remembered per device. YouTube's own slider is tiny in a 200px embed, so the
    *  strip carries its own; the API ignores it on iOS, where the hardware keys rule. */
-  readonly volume = signal<number>(this.storedVolume());
+  readonly volume = signal<number>(readStoredVolume());
   readonly muted = signal(false);
   readonly line = signal(0);
   readonly minimized = signal(false);
@@ -101,16 +103,18 @@ export class NovoPlayerService {
   private restart = false;
   /** The current item's play has been counted; repeats and resumes don't count again. */
   private counted = false;
+  /** Where the next load should start, for a part picked before its video is playing. */
+  private startAt: number | null = null;
   private ticker?: ReturnType<typeof setInterval>;
 
   // ── Starting playback ──
 
-  /** Plays a list of songs, starting from one of them. */
-  playSongs(ids: string[], startId?: string): void {
+  /** Plays a list of songs, starting from one of them (at `at` seconds, for a timed part). */
+  playSongs(ids: string[], startId?: string, at?: number): void {
     const items = ids.map(id => this.data.songById().get(id)).filter((s): s is Song => !!s).map(s => this.songItem(s));
     if (!items.length) return;
     const start = Math.max(0, startId ? items.findIndex(i => i.songId === startId) : 0);
-    this.start(items, start);
+    this.start(items, start, at);
   }
 
   /** Plays a toque's demonstration video. */
@@ -153,9 +157,9 @@ export class NovoPlayerService {
   }
 
   setVolume(v: number): void {
-    const vol = Math.max(0, Math.min(100, Math.round(v)));
+    const vol = clampVolume(v);
     this.volume.set(vol);
-    try { localStorage.setItem(VOL_KEY, String(vol)); } catch { /* ignore */ }
+    writeStoredVolume(vol);
     if (this.muted() && vol > 0) { this.muted.set(false); this.player?.unMute(); }
     this.player?.setVolume(vol);
   }
@@ -197,12 +201,33 @@ export class NovoPlayerService {
     this.repeat.set('off');
   }
 
+  /** Repeats a part the admin timed: starts the song if it isn't the one playing, then jumps to the part. */
+  loopPart(songId: string, a: number, b: number, label: string): void {
+    const switching = !this.isCurrentSong(songId);
+    const loaded = !switching && !!this.player && this.current()?.videoId === this.loadedId;
+    // A video that isn't playing yet loads straight at the part, not at 0:00.
+    if (switching) this.playSongs([songId], songId, a);
+    else if (!loaded) this.startAt = a;
+    this.setPart({ a, b });
+    this.partLabel.set(label);
+    this.repeat.set('part');
+    this.wantPlay = true;
+    if (loaded) {
+      this.player!.seekTo(a, true);
+      this.player!.playVideo();
+    } else if (!switching) {
+      this.restart = true;
+      this.sync();
+    }
+  }
+
   setMini(on: boolean): void { this.mini.set(on); }
 
   private now(): number { return this.player?.getCurrentTime() ?? this.time(); }
 
   private setPart(p: RepeatPart): void {
     this.part.set(p);
+    this.partLabel.set(null);
     const id = this.current()?.videoId;
     if (!id) return;
     try {
@@ -220,6 +245,7 @@ export class NovoPlayerService {
       if (raw) { const v = JSON.parse(raw) as RepeatPart; if (typeof v.a === 'number') p = { a: v.a, b: typeof v.b === 'number' ? v.b : null }; }
     } catch { /* ignore */ }
     this.part.set(p);
+    this.partLabel.set(null);
     if (this.repeat() === 'part' && (p.a === null || p.b === null)) this.repeat.set('off');
   }
 
@@ -278,12 +304,14 @@ export class NovoPlayerService {
     this.playing.set(false);
   }
 
-  private start(items: PlayItem[], index: number): void {
+  private start(items: PlayItem[], index: number, at?: number): void {
     this.queue.set(items);
-    this.go(index);
+    this.go(index, at);
   }
 
-  private go(index: number): void {
+  /** `at` starts the video there (a timed part); every other move starts at 0:00. */
+  private go(index: number, at?: number): void {
+    this.startAt = at ?? null;
     this.index.set(index);
     this.progress.set(0);
     this.time.set(0);
@@ -307,13 +335,16 @@ export class NovoPlayerService {
     }
     if (!this.host) return;
     if (this.player) {
+      const startSeconds = this.startAt ?? undefined;
       if (this.loadedId !== id) {
         this.loadedId = id;
-        if (this.wantPlay) this.player.loadVideoById({ videoId: id });
-        else this.player.cueVideoById({ videoId: id });
+        this.startAt = null;
+        if (this.wantPlay) this.player.loadVideoById({ videoId: id, startSeconds });
+        else this.player.cueVideoById({ videoId: id, startSeconds });
       } else if (this.restart) {
         // Same video as before: loading it again would do nothing, so start it by hand.
-        this.player.seekTo(0, true);
+        this.startAt = null;
+        this.player.seekTo(startSeconds ?? 0, true);
         if (this.wantPlay) this.player.playVideo();
       }
       this.restart = false;
@@ -332,6 +363,7 @@ export class NovoPlayerService {
             this.player?.setPlaybackRate(this.rate());
             this.player?.setVolume(this.volume());
             if (this.muted()) this.player?.mute();
+            if (this.startAt !== null) { this.player?.seekTo(this.startAt, true); this.startAt = null; }
             if (this.wantPlay) this.player?.playVideo();
             // The item may have changed while the API loaded.
             if (this.current()?.videoId && this.current()!.videoId !== this.loadedId) this.sync();
@@ -402,13 +434,5 @@ export class NovoPlayerService {
       if (r === 0.5 || r === 0.75 || r === 1) return r;
     } catch { /* ignore */ }
     return 1;
-  }
-
-  private storedVolume(): number {
-    try {
-      const v = Number(localStorage.getItem(VOL_KEY));
-      if (Number.isFinite(v) && v >= 0 && v <= 100) return Math.round(v);
-    } catch { /* ignore */ }
-    return 100;
   }
 }

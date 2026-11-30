@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { DataService } from '../../core/services/data.service';
 import { NovoIconComponent } from '../novo-design/novo-ui';
 import { Draft, StudioService, shortDate, youtubeId } from './studio.service';
+import { StudioPartsComponent } from './studio-parts.component';
 
 type TextKey = 'refrao' | 'refraoTranslation' | 'lyrics' | 'translation' | 'notes' | 'notesEn';
 
@@ -20,7 +21,7 @@ const PAIRS: { pt: TextKey; en: TextKey; ptLabel: string; enLabel: string; rows:
 @Component({
   selector: 'app-studio-editor',
   standalone: true,
-  imports: [RouterLink, NovoIconComponent],
+  imports: [RouterLink, NovoIconComponent, StudioPartsComponent],
   host: { '(document:keydown)': 'onKey($event)', '(window:beforeunload)': 'onUnload($event)' },
   template: `
     @if (draft(); as d) {
@@ -128,6 +129,8 @@ const PAIRS: { pt: TextKey; en: TextKey; ptLabel: string; enLabel: string; rows:
               </label>
             }
           </div>
+
+          <app-studio-parts class="block mt-3" [videoId]="videoId()" [lyrics]="d.lyrics" [refrao]="d.refrao" [parts]="d.parts" (partsChange)="set('parts', $event)" />
         </div>
       </div>
 

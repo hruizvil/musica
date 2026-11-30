@@ -67,6 +67,7 @@ export class DataService {
         notesEn: ov.notesEn ?? song.notesEn,
         refrao: ov.refrao ?? song.refrao,
         refraoTranslation: ov.refraoTranslation ?? song.refraoTranslation,
+        parts: ov.parts ?? song.parts,
         audioLinks: {
           youtube: ov.youtube ?? song.audioLinks.youtube,
           spotify: ov.spotify ?? song.audioLinks.spotify,

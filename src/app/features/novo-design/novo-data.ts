@@ -65,6 +65,23 @@ export function coroIsLyrics(song: Song): boolean {
   return !song.lyrics.trim() && !!song.refrao?.trim();
 }
 
+/** Part keys, shared by the admin (which times them) and the song page (which loops them). */
+export const CORO_PART = 'coro';
+export const versePart = (i: number): string => 'v' + (i + 1);
+
+/** A block of the lyrics that can be timed and looped. */
+export interface PartBlock { key: string; kind: 'coro' | 'verse'; n: number; firstLine: string; }
+
+/** The loopable blocks, in page order: the chorus (when it's separate from the verses), then each
+ *  verse. Matches how the song page groups the lyrics, so a key always names the same block. */
+export function songPartBlocks(s: { lyrics: string; refrao?: string | null }): PartBlock[] {
+  const onlyCoro = !s.lyrics.trim() && !!s.refrao?.trim();
+  const blocks: PartBlock[] = [];
+  if (s.refrao?.trim() && !onlyCoro) blocks.push({ key: CORO_PART, kind: 'coro', n: 0, firstLine: stanzas(s.refrao)[0]?.[0] ?? '' });
+  stanzas(onlyCoro ? s.refrao : s.lyrics).forEach((st, i) => blocks.push({ key: versePart(i), kind: 'verse', n: i + 1, firstLine: st[0] ?? '' }));
+  return blocks;
+}
+
 /** Whether any part of the song has a translation (verses or coro). */
 export function hasTranslation(song: Song): boolean {
   return !!song.translation?.trim() || !!song.refraoTranslation?.trim();

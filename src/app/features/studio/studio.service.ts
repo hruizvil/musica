@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { DataService } from '../../core/services/data.service';
 import { FirebaseService, SongOverride } from '../../core/services/firebase.service';
-import { AudioLinks, Song } from '../../core/models/song.model';
+import { AudioLinks, PartTime, Song } from '../../core/models/song.model';
 import { Stroke } from '../../core/models/toque.model';
 
 /** The strokes as the admin names them, with the Portuguese word the group uses. */
@@ -22,7 +22,7 @@ export const GAP_LABEL: Record<Gap, string> = {
   aboutEn: 'About: needs English',
 };
 
-/** The fields the editor works on. Everything is a plain string so empty means empty. */
+/** The fields the editor works on. Text is a plain string so empty means empty; parts map a lyric block to its times. */
 export interface Draft {
   title: string;
   toque: string[];
@@ -34,6 +34,7 @@ export interface Draft {
   translation: string;
   notes: string;
   notesEn: string;
+  parts: Record<string, PartTime>;
 }
 
 // Includes shorts/ and live/: a clip filmed on a phone gets shared as a Shorts link.
@@ -113,6 +114,7 @@ export class StudioService {
       refrao: s?.refrao ?? '', refraoTranslation: s?.refraoTranslation ?? '',
       lyrics: s?.lyrics ?? '', translation: s?.translation ?? '',
       notes: s?.notes ?? '', notesEn: s?.notesEn ?? '',
+      parts: { ...(s?.parts ?? {}) },
     };
   }
 
@@ -125,6 +127,7 @@ export class StudioService {
       lyrics: d.lyrics.trim(), translation: orNull(d.translation),
       refrao: orNull(d.refrao), refraoTranslation: orNull(d.refraoTranslation),
       notes: orNull(d.notes), notesEn: orNull(d.notesEn),
+      parts: Object.keys(d.parts).length ? d.parts : null,
     };
     const links = (spotify?: string): AudioLinks => {
       const a: AudioLinks = {};

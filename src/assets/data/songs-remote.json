@@ -1,5 +1,5 @@
 {
- "fetchedAt": "2026-11-28T04:15:51.209Z",
+ "fetchedAt": "2026-11-30T04:51:18.503Z",
  "overrides": {
   "apanha-laranja-no-chao": {
    "deleted": true
@@ -284,6 +284,32 @@
    "lyrics": "Pra vencer a batalha \nEu já sei como é \nE se a força falha \nNo meu peito carrego a fé\n\nFé na criança que ginga\nE nos olhos de quem tanto já viu\nNo começo de um aluno novo\nNa memória de quem já partiu  \n\nFé no exemplo do mestre\nDe sua vida e da capoeira\nSua história é perseverança\nPra quem quer não existe barreira \n\nFé no irmão de jornada\nE no toque do meu berimbau\nEm cada passo dado na estrada\nPorque o bem tem que vencer o mal \n\nCapoeira é resistência\nE o balanço das folhas no vento\nE o sabor da vitória suada\nE o que determinar o momento",
    "notes": null,
    "notesEn": null,
+   "parts": {
+    "coro": {
+     "end": 32.7,
+     "start": 9.9
+    },
+    "v1": {
+     "end": 54.5,
+     "start": 33.4
+    },
+    "v2": {
+     "end": 76.6,
+     "start": 54.9
+    },
+    "v3": {
+     "end": 120.2,
+     "start": 98.2
+    },
+    "v4": {
+     "end": 162.2,
+     "start": 141.1
+    },
+    "v5": {
+     "end": 204.4,
+     "start": 182.5
+    }
+   },
    "refrao": "Pra vencer a batalha \nEu já sei como é \nE se a força falha \nNo meu peito carrego a fé",
    "refraoTranslation": "To win the battle,\nI already know how it goes;\nand if my strength should fail,\nI carry faith within my heart.",
    "themes": [],
@@ -292,7 +318,7 @@
     "benguela"
    ],
    "translation": "To win the battle,\nI already know how it goes;\nAnd if my strength should fail,\nI carry faith within my chest.\n\nFaith in the child who sways with rhythm,\nAnd in the eyes of those who have seen so much;\nIn the beginnings of a new student,\nAnd in the memory of those who have departed.\n\nFaith in the example set by the master—\nIn his life and in his *capoeira*;\nHis story is one of perseverance;\nFor those who truly desire, no barrier exists.\n\nFaith in a companion on the journey,\nAnd in the resonance of my *berimbau*;\nIn every step taken along the path,\nBecause good must triumph over evil.\n\n*Capoeira* is resistance—\nIt is the swaying of leaves in the wind,\nThe taste of a hard-won victory,\nAnd whatever the moment may demand.",
-   "updatedAt": "2026-10-20T05:11:53.304Z"
+   "updatedAt": "2026-11-30T04:48:46.702Z"
   },
   {
    "album": null,

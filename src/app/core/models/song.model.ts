@@ -3,6 +3,12 @@ export interface AudioLinks {
   spotify?: string;
 }
 
+/** A stretch of the song's own video, in seconds, that listeners can loop. */
+export interface PartTime {
+  start: number;
+  end: number;
+}
+
 export interface Song {
   id: string;
   title: string;
@@ -18,6 +24,8 @@ export interface Song {
   notesEn?: string | null;
   refrao?: string | null;
   refraoTranslation?: string | null;
+  /** Loopable parts timed in the admin, keyed by lyric block (see songPartBlocks). */
+  parts?: Record<string, PartTime> | null;
   dateAdded: string;
   preview?: boolean;
   /** Who last saved the song in the admin (a name typed on that device; the login is shared). */

@@ -9,6 +9,7 @@ import { NovoPlayerService, RepeatMode } from './novo-player.service';
 import { NovoLangService } from './novo-lang.service';
 import { NovoCoverComponent, NovoIconComponent } from './novo-ui';
 import { plainText, seedOf } from './novo-data';
+import { volumeIconFor } from './volume';
 
 /**
  * The player that stays on screen.
@@ -41,7 +42,7 @@ import { plainText, seedOf } from './novo-data';
         (dblclick)="resetPos()" (keydown)="dragKey($event)">
         <span aria-hidden="true" class="w-10 h-1.5 rounded-full bg-current opacity-60"></span>
       </button>
-      <div class="relative w-full h-[200px] bg-black">
+      <div class="relative w-full bg-black" [class]="player.mini() ? 'h-[200px]' : 'h-[200px] md:h-[270px]'">
         <div #ytHost class="absolute inset-0 w-full h-full"></div>
         <!-- Phone: the video carries no controls of its own now — they live in the bar below, so the
              title and line are not repeated here. Drag it by the strip on top; the button tucks it aside. -->
@@ -89,10 +90,12 @@ import { plainText, seedOf } from './novo-data';
             @if (badge(); as b) { <span class="absolute -top-0.5 -right-1 rounded-md px-1 text-[9px] leading-[14px] font-extrabold bg-[var(--n-acc-tx)] text-[var(--n-surf)]">{{ b }}</span> }
           </button>
           <button type="button" (click)="player.cycleRate()" [attr.aria-label]="L.s().speed" class="h-8 px-2.5 rounded-lg border border-[var(--n-line)] text-xs font-extrabold tabular-nums">{{ rateLabel() }}</button>
-          <div class="relative">
+          <div class="relative" (mouseenter)="volHover(true)" (mouseleave)="volHover(false)" (keydown.escape)="volumeOpen.set(false)">
             <button type="button" (click)="volumeOpen.set(!volumeOpen())" [disabled]="!item.videoId" [attr.aria-expanded]="volumeOpen()" [attr.aria-label]="L.s().volume" [attr.title]="L.s().volume"
               class="w-11 h-11 rounded-full flex items-center justify-center text-[var(--n-tx2)] disabled:opacity-35" [style.background]="volumeOpen() ? 'var(--n-line)' : null"><app-novo-icon [name]="volumeIcon()" [size]="19" /></button>
             @if (volumeOpen()) {
+              <!-- Transparent bridge over the gap, so moving from the button to the slider keeps it open. -->
+              <span class="absolute bottom-full inset-x-0 h-3" aria-hidden="true"></span>
               <div class="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 w-[224px] rounded-2xl bg-[var(--n-surf)] border border-[var(--n-line)] shadow-[0_18px_50px_rgba(0,0,0,0.25)] p-3 flex items-center gap-2.5">
                 <button type="button" (click)="player.toggleMute()" [attr.aria-label]="player.muted() ? L.s().unmute : L.s().mute" [attr.title]="player.muted() ? L.s().unmute : L.s().mute"
                   class="w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-[var(--n-tx2)]"><app-novo-icon [name]="volumeIcon()" [size]="18" /></button>
@@ -162,19 +165,30 @@ import { plainText, seedOf } from './novo-data';
 
         <span class="w-px h-6 bg-[var(--n-line)] mx-1 shrink-0" aria-hidden="true"></span>
 
-        <button type="button" (click)="repeatOpen.set(!repeatOpen())" [disabled]="!item.videoId" [attr.aria-expanded]="repeatOpen()" [attr.aria-label]="L.s().repeat" [attr.title]="L.s().repeat"
+        <button type="button" (click)="repeatOpen.set(!repeatOpen()); volumeOpen.set(false)" [disabled]="!item.videoId" [attr.aria-expanded]="repeatOpen()" [attr.aria-label]="L.s().repeat" [attr.title]="L.s().repeat"
           class="relative flex-1 h-11 rounded-full flex items-center justify-center disabled:opacity-35" [style.color]="player.loop() ? 'var(--n-acc-tx)' : 'var(--n-tx2)'" [style.background]="player.loop() ? 'rgba(255,194,26,0.22)' : null">
           <app-novo-icon name="loop" [size]="18" />
           @if (badge(); as b) { <span class="absolute top-1 right-1.5 rounded-md px-1 text-[9px] leading-[14px] font-extrabold bg-[var(--n-acc-tx)] text-[var(--n-surf)]">{{ b }}</span> }
         </button>
         <button type="button" (click)="player.cycleRate()" [attr.aria-label]="L.s().speed" [attr.title]="L.s().speed"
           class="flex-1 h-11 rounded-full flex items-center justify-center"><span class="inline-flex items-center justify-center h-7 min-w-[34px] px-1.5 rounded-lg border border-[var(--n-line)] text-xs font-extrabold tabular-nums text-[var(--n-tx)]">{{ rateLabel() }}</span></button>
+        <button type="button" (click)="volumeOpen.set(!volumeOpen()); repeatOpen.set(false)" [disabled]="!item.videoId" [attr.aria-expanded]="volumeOpen()" [attr.aria-label]="L.s().volume" [attr.title]="L.s().volume"
+          class="flex-1 h-11 rounded-full flex items-center justify-center disabled:opacity-35" [style.color]="volumeOpen() ? 'var(--n-acc-tx)' : 'var(--n-tx2)'" [style.background]="volumeOpen() ? 'rgba(255,194,26,0.22)' : null"><app-novo-icon [name]="volumeIcon()" [size]="19" /></button>
         <button type="button" (click)="setMini(!player.mini())" [disabled]="!item.videoId" [attr.aria-label]="player.mini() ? L.s().fullVideo : L.s().miniVideo" [attr.title]="player.mini() ? L.s().fullVideo : L.s().miniVideo"
           class="flex-1 h-11 rounded-full flex items-center justify-center text-[var(--n-tx2)] disabled:opacity-35"><app-novo-icon [name]="player.mini() ? 'grow' : 'shrink'" [size]="19" /></button>
         <button type="button" (click)="player.close()" [attr.aria-label]="L.s().closePlayer" [attr.title]="L.s().closePlayer"
           class="flex-1 h-11 rounded-full flex items-center justify-center text-[var(--n-tx3)]"><app-novo-icon name="close" [size]="18" /></button>
       </div>
-      @if (repeatOpen()) {
+      @if (volumeOpen()) {
+        <div class="border-t border-[var(--n-line)] bg-[var(--n-surf)] px-3 py-3 flex flex-col gap-1.5">
+          <div class="flex items-center gap-3">
+            <button type="button" (click)="player.toggleMute()" [attr.aria-label]="player.muted() ? L.s().unmute : L.s().mute" class="w-9 h-9 shrink-0 rounded-full flex items-center justify-center text-[var(--n-tx2)]"><app-novo-icon [name]="volumeIcon()" [size]="19" /></button>
+            <input type="range" min="0" max="100" step="1" [value]="player.muted() ? 0 : player.volume()" (input)="player.setVolume(+$any($event.target).value)" [attr.aria-label]="L.s().volume" class="flex-1 h-2 cursor-pointer accent-[var(--n-acc)]" />
+            <span class="w-8 text-right text-[13px] font-bold tabular-nums text-[var(--n-tx3)]">{{ player.muted() ? 0 : player.volume() }}</span>
+          </div>
+          <span class="text-[11px] text-[var(--n-tx3)] text-center">{{ L.s().volumeIosHint }}</span>
+        </div>
+      } @else if (repeatOpen()) {
         <div class="border-t border-[var(--n-line)] bg-[var(--n-surf)] px-3 pt-2.5 pb-3"><ng-container [ngTemplateOutlet]="repeatPanel" /></div>
       } @else if (player.loop()) {
         <div class="px-3 pb-2"><ng-container [ngTemplateOutlet]="repeatStatus" /></div>
@@ -215,7 +229,7 @@ import { plainText, seedOf } from './novo-data';
     <ng-template #repeatStatus>
       @if (player.partReady()) {
         <div class="flex items-center gap-2 text-[13px] font-bold text-[var(--n-acc-tx)]">
-          <span class="flex-1 tabular-nums">{{ L.s().repeatingPart(clock(player.part().a!), clock(player.part().b!)) }}</span>
+          <span class="flex-1 tabular-nums">{{ player.partLabel() ? L.s().repeatingNamed(player.partLabel()!, clock(player.part().a!), clock(player.part().b!)) : L.s().repeatingPart(clock(player.part().a!), clock(player.part().b!)) }}</span>
           <button type="button" (click)="player.clearPart()" class="underline underline-offset-2 text-[var(--n-tx2)]">{{ L.s().clearPart }}</button>
         </div>
       } @else if (player.repeat() === 'all') {
@@ -250,20 +264,20 @@ export class NovoPlayerComponent implements OnDestroy {
 
   readonly cardClass = computed(() => {
     if (!this.player.videoShown()) return '-left-[9999px] bottom-0 w-[356px] opacity-0 pointer-events-none';
-    // 356x200 is the smallest 16:9 player YouTube allows (200px minimum height); phones use it too.
+    // Phones: 356x200, the smallest 16:9 player YouTube allows (200px minimum height).
+    // Desktop: 480x270, big enough to follow the movements in a demo.
     // Mini is 200x200, YouTube's minimum in both directions: still visible, so it keeps playing.
     // 202px wide because the card's 1px border sits inside it; the video itself must be the 200.
     const mini = this.player.mini();
-    if (this.pos()) return mini ? 'w-[202px]' : 'w-[min(356px,calc(100vw-20px))] md:w-[356px]';
+    if (this.pos()) return mini ? 'w-[202px]' : 'w-[min(356px,calc(100vw-20px))] md:w-[482px]';
     if (mini) return 'right-3 bottom-[144px] w-[202px] md:right-auto md:left-6 md:bottom-[112px]';
-    return 'left-1/2 -translate-x-1/2 bottom-[144px] w-[min(356px,calc(100vw-20px))] md:translate-x-0 md:left-6 md:bottom-[112px] md:w-[356px]';
+    return 'left-1/2 -translate-x-1/2 bottom-[144px] w-[min(356px,calc(100vw-20px))] md:translate-x-0 md:left-6 md:bottom-[112px] md:w-[482px]';
   });
 
   readonly repeatOpen = signal(false);
   readonly volumeOpen = signal(false);
   /** The speaker icon reflects the level: muted/0, low (<50), or full. */
-  readonly volumeIcon = computed(() =>
-    this.player.muted() || this.player.volume() === 0 ? 'mute' : this.player.volume() < 50 ? 'volume-low' : 'volume');
+  readonly volumeIcon = computed(() => volumeIconFor(this.player.volume(), this.player.muted()));
   /** A short correction under the part buttons ("tap Start here first"), cleared after a moment. */
   readonly repeatMsg = signal('');
   private msgTimer?: ReturnType<typeof setTimeout>;
@@ -428,7 +442,18 @@ export class NovoPlayerComponent implements OnDestroy {
     } catch { return null; }
   }
 
+  /** Desktop: the volume popover opens on hover (or click) and closes when the pointer leaves it,
+   *  with a short grace so a quick slip across the slider doesn't snap it shut. Touch devices don't
+   *  hover, so the phone bar keeps its tap-to-toggle panel untouched. */
+  private volCloseTimer?: ReturnType<typeof setTimeout>;
+  volHover(inside: boolean): void {
+    clearTimeout(this.volCloseTimer);
+    if (inside) { if (this.player.current()?.videoId) this.volumeOpen.set(true); }
+    else this.volCloseTimer = setTimeout(() => this.volumeOpen.set(false), 260);
+  }
+
   ngOnDestroy(): void {
+    clearTimeout(this.volCloseTimer);
     // Leaving the new design stops its music; the current site has its own players.
     this.player.close();
     this.player.detach();

@@ -5,7 +5,7 @@ import type { User } from 'firebase/auth';
 import type { Auth } from 'firebase/auth';
 import type { Firestore } from 'firebase/firestore';
 import { environment } from '../../../environments/environment';
-import { Song } from '../models/song.model';
+import { PartTime, Song } from '../models/song.model';
 import { ToquePattern } from '../models/toque.model';
 
 type AuthModule = typeof import('firebase/auth');
@@ -83,6 +83,7 @@ export interface SongOverride {
   notesEn?: string | null;
   refrao?: string | null;
   refraoTranslation?: string | null;
+  parts?: Record<string, PartTime> | null;
   deleted?: boolean;
   preview?: boolean;
   updatedBy?: string | null;

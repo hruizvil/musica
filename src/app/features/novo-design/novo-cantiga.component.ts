@@ -1,13 +1,14 @@
 import { Component, OnDestroy, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { DataService } from '../../core/services/data.service';
 import { FirebaseService } from '../../core/services/firebase.service';
 import { FavoritesService } from '../../core/services/favorites.service';
 import { StatsService } from '../../core/services/stats.service';
-import { Song } from '../../core/models/song.model';
+import { PartTime, Song } from '../../core/models/song.model';
 import { NovoPlayerService } from './novo-player.service';
 import { NovoCoverComponent, NovoIconComponent } from './novo-ui';
-import { LyricLine, TextRun, byTitle, coroIsLyrics, coroLines, emphasis, hasTranslation, lyricLines, plainText, seedOf, songColor } from './novo-data';
+import { CORO_PART, LyricLine, TextRun, byTitle, coroIsLyrics, coroLines, emphasis, hasTranslation, lyricLines, plainText, seedOf, songColor, versePart } from './novo-data';
 import { NovoLangService } from './novo-lang.service';
 import { NovoContentService } from './novo-content.service';
 import { NovoSeoService, SITE_ORIGIN } from './novo-seo.service';
@@ -19,8 +20,19 @@ import { NovoSeoService, SITE_ORIGIN } from './novo-seo.service';
 @Component({
   selector: 'app-novo-cantiga',
   standalone: true,
-  imports: [RouterLink, NovoCoverComponent, NovoIconComponent],
+  imports: [RouterLink, NgTemplateOutlet, NovoCoverComponent, NovoIconComponent],
   template: `
+    <!-- Loops a part the admin timed; shown only on blocks that have one. -->
+    <ng-template #loopBtn let-key let-name="name">
+      @if (partOf(key)) {
+        <button type="button" (click)="toggleLoop(key, name)" [attr.aria-pressed]="isLooping(key)" [attr.aria-label]="isLooping(key) ? L.s().stopLoop(name) : L.s().loopThis(name)"
+          class="ml-auto shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 min-h-[38px] text-[13px] font-bold border"
+          [class]="isLooping(key) ? 'bg-[var(--n-acc)] border-[var(--n-acc)] text-[#1a1400]' : 'bg-[var(--n-surf)] border-[var(--n-line)] text-[var(--n-tx2)]'">
+          <app-novo-icon name="loop" [size]="14" />{{ isLooping(key) ? L.s().loopingPart : L.s().loopPart }}
+        </button>
+      }
+    </ng-template>
+
     @if (song(); as s) {
       <div class="max-w-[1360px] mx-auto px-4 md:px-10 py-5 md:py-9 grid lg:grid-cols-[300px_minmax(0,1fr)] gap-6 lg:gap-x-12 lg:gap-y-6 items-start">
 
@@ -71,8 +83,11 @@ import { NovoSeoService, SITE_ORIGIN } from './novo-seo.service';
             }
           </div>
           @if (s.refrao && !coroOnly()) {
-            <div class="p-4 rounded-2xl bg-[var(--n-raise)] flex flex-col gap-2">
-              <span class="text-xs font-extrabold tracking-[0.1em] uppercase text-[var(--n-acc-tx)]">{{ L.s().coro }}</span>
+            <div class="p-4 rounded-2xl bg-[var(--n-raise)] flex flex-col gap-2" [class]="isLooping(coroKey) ? 'ring-2 ring-[var(--n-acc)]' : ''">
+              <div class="flex items-center gap-2 min-h-[38px]">
+                <span class="text-xs font-extrabold tracking-[0.1em] uppercase text-[var(--n-acc-tx)]">{{ L.s().coro }}</span>
+                <ng-container [ngTemplateOutlet]="loopBtn" [ngTemplateOutletContext]="{ $implicit: coroKey, name: L.s().coro }" />
+              </div>
               <ol class="m-0 p-0 list-none flex flex-col gap-1.5">
                 @for (ln of chorus(); track $index) {
                   <li class="grid gap-x-8 gap-y-0.5 items-baseline" [class.md:grid-cols-2]="showEn() && !!ln.en">
@@ -90,7 +105,14 @@ import { NovoSeoService, SITE_ORIGIN } from './novo-seo.service';
           }
           <div class="flex flex-col">
             @for (stanza of stanzas(); track $index; let si = $index) {
-              <ol class="m-0 p-0 list-none flex flex-col" [class.mt-4]="si > 0">
+              @if (partOf(verseKey(si))) {
+                <div class="flex items-center gap-2" [class.mt-4]="si > 0">
+                  <span class="text-[11px] font-extrabold tracking-[0.08em] uppercase text-[var(--n-tx3)]">{{ verseName(si) }}</span>
+                  <ng-container [ngTemplateOutlet]="loopBtn" [ngTemplateOutletContext]="{ $implicit: verseKey(si), name: verseName(si) }" />
+                </div>
+              }
+              <ol class="m-0 p-0 list-none flex flex-col rounded-xl" [class.mt-4]="si > 0 && !partOf(verseKey(si))"
+                [class]="isLooping(verseKey(si)) ? 'ring-2 ring-[var(--n-acc)] px-3 mt-1' : ''">
                 @for (item of stanza; track item.i) {
                   <li>
                     <button type="button" (click)="pick(item.i)" [attr.aria-current]="current() === item.i ? 'true' : null"
@@ -110,7 +132,10 @@ import { NovoSeoService, SITE_ORIGIN } from './novo-seo.service';
                 <!-- The coro returns here — everyone sings it back after the verse. Shown where it is
                      actually sung, so the call-and-response reads straight down the page. -->
                 <div class="mt-3 py-2 px-3.5 rounded-xl bg-[color-mix(in_srgb,var(--n-acc)_15%,transparent)] shadow-[inset_3px_0_0_var(--n-acc-tx)]">
-                  <span class="flex items-center gap-1.5 text-[11px] font-extrabold tracking-[0.08em] uppercase text-[var(--n-acc-tx)]"><app-novo-icon name="loop" [size]="13" />{{ L.s().coroReturns }}</span>
+                  <div class="flex items-center gap-2">
+                    <span class="flex items-center gap-1.5 text-[11px] font-extrabold tracking-[0.08em] uppercase text-[var(--n-acc-tx)]"><app-novo-icon name="loop" [size]="13" />{{ L.s().coroReturns }}</span>
+                    <ng-container [ngTemplateOutlet]="loopBtn" [ngTemplateOutletContext]="{ $implicit: coroKey, name: L.s().coro }" />
+                  </div>
                   <ol class="m-0 p-0 list-none flex flex-col gap-1 mt-1">
                     @for (ln of chorus(); track $index) {
                       <li class="grid gap-x-6 gap-y-0 items-baseline" [class.md:grid-cols-2]="showEn() && !!ln.en">
@@ -200,6 +225,26 @@ export class NovoCantigaComponent implements OnDestroy {
   readonly isCurrent = computed(() => this.player.isCurrentSong(this.id()));
   readonly isPlaying = computed(() => this.isCurrent() && this.player.playing());
   readonly hasRecording = computed(() => !!this.song()?.audioLinks.youtube);
+  /** Parts the admin timed. They are times in the song's own video, so they only apply when it has one. */
+  readonly parts = computed<Record<string, PartTime>>(() => (this.hasRecording() ? this.song()?.parts ?? {} : {}));
+  readonly coroKey = CORO_PART;
+  verseKey(si: number): string { return versePart(si); }
+  verseName(si: number): string { return this.coroOnly() ? this.L.s().partN(si + 1) : this.L.s().verseN(si + 1); }
+  partOf(key: string): PartTime | null { return this.parts()[key] ?? null; }
+
+  isLooping(key: string): boolean {
+    const p = this.partOf(key), { a, b } = this.player.part();
+    return !!p && this.isCurrent() && this.player.repeat() === 'part' && a !== null && b !== null
+      && Math.abs(a - p.start) < 0.05 && Math.abs(b - p.end) < 0.05;
+  }
+
+  /** Starts looping a part, or stops when it's the one already looping (the song keeps playing). */
+  toggleLoop(key: string, name: string): void {
+    const p = this.partOf(key); const s = this.song();
+    if (!p || !s) return;
+    if (this.isLooping(key)) this.player.clearPart();
+    else this.player.loopPart(s.id, p.start, p.end, name);
+  }
   readonly toqueVideo = computed(() => (this.song()?.toque ?? []).some(t => !!this.data.videosByToque().get(t)?.length));
   readonly same = computed<Song[]>(() => {
     const s = this.song();

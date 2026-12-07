@@ -5,13 +5,13 @@ import { map } from 'rxjs';
 import { Song } from '../../core/models/song.model';
 import { GAP_LABEL, Gap, StudioService, shortDate } from './studio.service';
 
-type Filter = 'all' | 'video' | 'translation' | 'about';
+type Filter = 'all' | 'video' | 'translation' | 'loop';
 
 const FILTERS: { key: Filter; label: string; gaps: Gap[] }[] = [
   { key: 'all', label: 'All', gaps: [] },
   { key: 'video', label: 'No video', gaps: ['video'] },
   { key: 'translation', label: 'Not translated', gaps: ['translation', 'chorusEn'] },
-  { key: 'about', label: 'No "about" text', gaps: ['about', 'aboutEn'] },
+  { key: 'loop', label: 'No loops', gaps: ['loop'] },
 ];
 
 const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -49,7 +49,7 @@ const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,
             <tr class="text-left text-[11px] font-extrabold tracking-[0.08em] uppercase text-[var(--n-tx3)]">
               <th class="px-3.5 py-2.5 font-extrabold">Title</th><th class="px-3.5 py-2.5 font-extrabold">Toque</th>
               <th class="px-3.5 py-2.5 font-extrabold">Video</th><th class="px-3.5 py-2.5 font-extrabold">Translation</th>
-              <th class="px-3.5 py-2.5 font-extrabold">About</th><th class="px-3.5 py-2.5 font-extrabold">Added</th>
+              <th class="px-3.5 py-2.5 font-extrabold">Loops</th><th class="px-3.5 py-2.5 font-extrabold">Added</th>
             </tr>
           </thead>
           <tbody>
@@ -59,7 +59,13 @@ const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,
                 <td class="px-3.5 py-2.5 text-[var(--n-tx2)] max-w-[220px] truncate">{{ toques(s) }}</td>
                 <td class="px-3.5 py-2.5"><span [class]="markClass(!has(s, 'video'))">{{ mark(!has(s, 'video')) }}</span></td>
                 <td class="px-3.5 py-2.5"><span [class]="markClass(!has(s, 'translation') && !has(s, 'chorusEn'))">{{ mark(!has(s, 'translation') && !has(s, 'chorusEn')) }}</span></td>
-                <td class="px-3.5 py-2.5"><span [class]="markClass(!has(s, 'about') && !has(s, 'aboutEn'))">{{ mark(!has(s, 'about') && !has(s, 'aboutEn')) }}</span></td>
+                <td class="px-3.5 py-2.5">
+                  @switch (loopState(s)) {
+                    @case ('yes') { <span class="font-extrabold text-[var(--n-ok)]">✓</span> }
+                    @case ('no') { <span class="font-extrabold text-[var(--n-warn)]">—</span> }
+                    @default { <span class="text-[var(--n-tx3)]" [attr.title]="'Add a video first'">·</span> }
+                  }
+                </td>
                 <td class="px-3.5 py-2.5 text-[var(--n-tx3)] whitespace-nowrap">{{ date(s.dateAdded) }}</td>
               </tr>
             } @empty {
@@ -114,6 +120,11 @@ export class StudioSongsComponent {
   }
 
   has(s: Song, g: Gap): boolean { return this.studio.gaps(s).includes(g); }
+  /** yes = has loops, no = has a video but needs them, na = no video so loops don't apply. */
+  loopState(s: Song): 'yes' | 'no' | 'na' {
+    if (!s.audioLinks?.youtube) return 'na';
+    return this.has(s, 'loop') ? 'no' : 'yes';
+  }
   mark(ok: boolean): string { return ok ? '✓' : '—'; }
   markClass(ok: boolean): string { return 'font-extrabold ' + (ok ? 'text-[var(--n-ok)]' : 'text-[var(--n-warn)]'); }
   toques(s: Song): string { return s.toque.map(id => this.studio.toqueName(id)).join(', ') || 'No toque'; }

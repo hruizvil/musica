@@ -5,12 +5,11 @@ import { NovoIconComponent } from '../novo-design/novo-ui';
 import { Draft, StudioService, shortDate, youtubeId } from './studio.service';
 import { StudioPartsComponent } from './studio-parts.component';
 
-type TextKey = 'refrao' | 'refraoTranslation' | 'lyrics' | 'translation' | 'notes' | 'notesEn';
+type TextKey = 'refrao' | 'refraoTranslation' | 'lyrics' | 'translation';
 
 const PAIRS: { pt: TextKey; en: TextKey; ptLabel: string; enLabel: string; rows: number; ptHint: string }[] = [
   { pt: 'refrao', en: 'refraoTranslation', ptLabel: 'Chorus', enLabel: 'Chorus translation', rows: 3, ptHint: 'The line everyone answers' },
   { pt: 'lyrics', en: 'translation', ptLabel: 'Lyrics', enLabel: 'Translation', rows: 11, ptHint: 'One line per sung line' },
-  { pt: 'notes', en: 'notesEn', ptLabel: 'About this song', enLabel: 'About this song', rows: 4, ptHint: 'History, pronunciation, when it is sung' },
 ];
 
 /**

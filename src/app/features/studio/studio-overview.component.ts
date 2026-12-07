@@ -82,7 +82,7 @@ export class StudioOverviewComponent {
       { label: 'Songs', value: this.studio.songs().length, sub: 'See them all', filter: '' },
       { label: 'No video yet', value: c.video, sub: 'No YouTube link', filter: 'video' },
       { label: 'Not translated', value: c.translation + c.chorusEn, sub: 'Lyrics or chorus', filter: 'translation' },
-      { label: 'No "about" text', value: c.about + c.aboutEn, sub: 'History, tips, English', filter: 'about' },
+      { label: 'No loops', value: c.loop, sub: 'Video but no timed parts', filter: 'loop' },
     ];
   });
 

@@ -12,14 +12,13 @@ export const STROKE_NAME: Record<Stroke, { en: string; pt: string; hint: string 
 };
 
 /** What a song can be missing, in the order the admin lists them. */
-export type Gap = 'video' | 'translation' | 'chorusEn' | 'about' | 'aboutEn';
+export type Gap = 'video' | 'translation' | 'chorusEn' | 'loop';
 
 export const GAP_LABEL: Record<Gap, string> = {
   video: 'No video',
   translation: 'No translation',
   chorusEn: 'Chorus not translated',
-  about: 'No "about" text',
-  aboutEn: 'About: needs English',
+  loop: 'No loops',
 };
 
 /** The fields the editor works on. Text is a plain string so empty means empty; parts map a lyric block to its times. */
@@ -32,8 +31,6 @@ export interface Draft {
   refraoTranslation: string;
   lyrics: string;
   translation: string;
-  notes: string;
-  notesEn: string;
   parts: Record<string, PartTime>;
 }
 
@@ -78,7 +75,7 @@ export class StudioService {
     [...this.data.songs()].sort((a, b) => (b.dateAdded || '').localeCompare(a.dateAdded || '')));
 
   readonly gapCounts = computed(() => {
-    const c: Record<Gap, number> = { video: 0, translation: 0, chorusEn: 0, about: 0, aboutEn: 0 };
+    const c: Record<Gap, number> = { video: 0, translation: 0, chorusEn: 0, loop: 0 };
     for (const s of this.songs()) for (const g of this.gaps(s)) c[g]++;
     return c;
   });
@@ -88,8 +85,8 @@ export class StudioService {
     if (!s.audioLinks?.youtube) g.push('video');
     if (s.lyrics?.trim() && !s.translation?.trim()) g.push('translation');
     if (s.refrao?.trim() && !s.refraoTranslation?.trim()) g.push('chorusEn');
-    if (!s.notes?.trim() && !s.notesEn?.trim()) g.push('about');
-    else if (s.notes?.trim() && !s.notesEn?.trim()) g.push('aboutEn');
+    // Loops are times in the song's own video, so only a song that has one can be missing them.
+    if (s.audioLinks?.youtube && !(s.parts && Object.keys(s.parts).length)) g.push('loop');
     return g;
   }
 
@@ -119,7 +116,6 @@ export class StudioService {
       youtube: s?.audioLinks?.youtube ?? '',
       refrao: s?.refrao ?? '', refraoTranslation: s?.refraoTranslation ?? '',
       lyrics: s?.lyrics ?? '', translation: s?.translation ?? '',
-      notes: s?.notes ?? '', notesEn: s?.notesEn ?? '',
       parts: { ...(s?.parts ?? {}) },
     };
   }
@@ -132,7 +128,6 @@ export class StudioService {
       title: d.title.trim(), toque: d.toque, composer: orNull(d.composer),
       lyrics: d.lyrics.trim(), translation: orNull(d.translation),
       refrao: orNull(d.refrao), refraoTranslation: orNull(d.refraoTranslation),
-      notes: orNull(d.notes), notesEn: orNull(d.notesEn),
       parts: Object.keys(d.parts).length ? d.parts : null,
     };
     const links = (spotify?: string): AudioLinks => {
@@ -144,7 +139,7 @@ export class StudioService {
 
     if (!song) {
       const added: Song = {
-        id: slugify(fields.title), ...fields, album: null, themes: [], audioLinks: links(),
+        id: slugify(fields.title), ...fields, album: null, themes: [], notes: null, audioLinks: links(),
         dateAdded: new Date().toISOString().split('T')[0], ...stamp,
       };
       await this.fb.saveExtraSong(clean(added));
@@ -157,7 +152,7 @@ export class StudioService {
       // Rebuilt from known fields rather than spread from `song`, which carries display-only
       // extras (a legacy "mestre" key, renamed toque ids) that shouldn't be written back.
       const updated: Song = {
-        id: song.id, ...fields, album: song.album ?? null, themes: song.themes ?? [],
+        id: song.id, ...fields, album: song.album ?? null, themes: song.themes ?? [], notes: song.notes ?? null,
         audioLinks: links(song.audioLinks?.spotify), dateAdded: song.dateAdded,
         ...(song.preview !== undefined ? { preview: song.preview } : {}), ...stamp,
       };

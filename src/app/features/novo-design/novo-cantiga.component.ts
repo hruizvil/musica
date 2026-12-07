@@ -10,7 +10,6 @@ import { NovoPlayerService } from './novo-player.service';
 import { NovoCoverComponent, NovoIconComponent } from './novo-ui';
 import { CORO_PART, LyricLine, TextRun, byTitle, coroIsLyrics, coroLines, emphasis, hasTranslation, lyricLines, plainText, seedOf, songColor, versePart } from './novo-data';
 import { NovoLangService } from './novo-lang.service';
-import { NovoContentService } from './novo-content.service';
 import { NovoSeoService, SITE_ORIGIN } from './novo-seo.service';
 
 /**
@@ -153,19 +152,6 @@ import { NovoSeoService, SITE_ORIGIN } from './novo-seo.service';
         </section>
 
         <aside class="flex flex-col gap-3.5 min-w-0 lg:col-start-1 lg:row-start-2">
-          @if (notes() || themes().length) {
-            <div class="p-5 rounded-[18px] bg-[var(--n-surf)] border border-[var(--n-line)] flex flex-col gap-2.5">
-              <span class="text-[13px] font-extrabold tracking-[0.1em] uppercase text-[var(--n-tx3)]">{{ L.s().aboutSong }}</span>
-              @if (notes(); as n) { <p class="m-0 text-[15px] leading-relaxed text-[var(--n-tx2)]">@for (r of runs(n); track $index) {@if (r.em) {<em>{{ r.text }}</em>} @else {{{ r.text }}}}</p> }
-              @if (themes().length) {
-                <div class="flex flex-wrap gap-1.5">
-                  @for (th of themes(); track $index) {
-                    <a [routerLink]="L.to('/cantigas')" [queryParams]="{ q: plain(th) }" class="min-h-9 px-3 rounded-full bg-[var(--n-raise)] inline-flex items-center text-[13px] hover:no-underline">{{ plain(th) }}</a>
-                  }
-                </div>
-              }
-            </div>
-          }
           @if (same().length) {
             <div class="p-5 rounded-[18px] bg-[var(--n-surf)] border border-[var(--n-line)] flex flex-col gap-1">
               <span class="text-[13px] font-extrabold tracking-[0.1em] uppercase text-[var(--n-tx3)] pb-1.5">{{ L.s().alsoInToque(toqueName()) }}</span>
@@ -194,7 +180,6 @@ export class NovoCantigaComponent implements OnDestroy {
   readonly player = inject(NovoPlayerService);
   private router = inject(Router);
   readonly L = inject(NovoLangService);
-  private content = inject(NovoContentService);
   private seo = inject(NovoSeoService);
   private stats = inject(StatsService);
 
@@ -251,9 +236,6 @@ export class NovoCantigaComponent implements OnDestroy {
     return s ? [...(this.data.songsByToque().get(s.toque[0]) ?? [])].filter(o => o.id !== s.id).sort(byTitle).slice(0, 5) : [];
   });
 
-  readonly notes = computed(() => (this.song() ? this.content.songNotes(this.song()!) : null));
-  readonly themes = computed(() => (this.song() ? this.content.songThemes(this.song()!) : []));
-
   /** Translations are on by default in English, where they are the point; off in Portuguese. The switch overrides. */
   readonly showEn = linkedSignal(() => this.L.lang() === 'en');
   /** The picked line: the player's while this song plays, otherwise this page's own. */
@@ -287,7 +269,6 @@ export class NovoCantigaComponent implements OnDestroy {
           genre: 'Capoeira',
           inLanguage: 'pt-BR',
           ...(s.composer ? { composer: { '@type': 'Person', name: s.composer } } : {}),
-          ...(this.notes() ? { description: plainText(this.notes()!) } : {}),
           lyrics: { '@type': 'CreativeWork', inLanguage: 'pt-BR', text: lines.map(l => l.pt).join('\n') },
           ...(lines.some(l => l.en) ? { workTranslation: { '@type': 'CreativeWork', inLanguage: 'en', text: lines.map(l => plainText(l.en)).join('\n') } } : {}),
         },
@@ -298,7 +279,6 @@ export class NovoCantigaComponent implements OnDestroy {
   ngOnDestroy(): void { clearTimeout(this.shareTimer); }
 
   runs(text: string): TextRun[] { return emphasis(text); }
-  plain(text: string): string { return plainText(text); }
   colorOf(s: Song): string { return songColor(s); }
   seedOf(s: Song): number { return seedOf('song:' + s.id); }
 

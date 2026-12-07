@@ -418,6 +418,24 @@ export class FirebaseService {
       return { createdAt: data['createdAt'] ?? null, favorites: data['favorites'] ?? [], learned: data['learnedSongs'] ?? [] };
     });
   }
+
+  /** The members, with who they are, for the admin's "who's joining" list. Admins only. */
+  async getMembers(): Promise<Member[]> {
+    const { db, f } = await this.ready();
+    const snap = await f.getDocs(f.collection(db, 'users'));
+    return snap.docs.map(d => {
+      const data = d.data();
+      return {
+        uid: d.id,
+        name: (data['displayName'] ?? '').trim(),
+        email: (data['email'] ?? '').trim(),
+        createdAt: data['createdAt'] ?? null,
+        membershipActive: data['membershipActive'] === true,
+        liked: (data['favorites'] ?? []).length,
+        learned: (data['learnedSongs'] ?? []).length,
+      };
+    });
+  }
 }
 
 export const DAY_MS = 86_400_000;
@@ -432,4 +450,14 @@ export interface UserActivity {
   createdAt: string | null;
   favorites: string[];
   learned: string[];
+}
+
+export interface Member {
+  uid: string;
+  name: string;
+  email: string;
+  createdAt: string | null;
+  membershipActive: boolean;
+  liked: number;
+  learned: number;
 }

@@ -1,5 +1,5 @@
 {
- "fetchedAt": "2026-11-30T04:51:18.503Z",
+ "fetchedAt": "2026-12-07T02:40:52.006Z",
  "overrides": {
   "apanha-laranja-no-chao": {
    "deleted": true
@@ -228,6 +228,45 @@
     "maculele"
    ],
    "translation": null
+  },
+  {
+   "album": null,
+   "audioLinks": {
+    "youtube": "ueKrfX9sjuE"
+   },
+   "composer": "Mestrando Pretinho",
+   "dateAdded": "2026-12-02",
+   "id": "eu-so-madeira-de-beriba-boa-mx5t3zhf",
+   "lyrics": "Eu sou madeira envergo E não me quebro\nJá colocaram fogo para me queimar\neu sou do mato, sou da natureza\nEu sou daqui, eu sou capoeira\n\nEu sou seu Bimba, eu sou da Bahia\neu sou seu Pastinha,\nEu sou do mundo a fora\nMangigueiro, Eu sou jogador\nDe Regional, de Capoeira Angola\n\nEu sou cana que faz a garapa\nEu sou melado que faz rapadura\nMandigueiro, eu sou jogador\nSou refinado Capoeira pura",
+   "notes": null,
+   "notesEn": null,
+   "parts": {
+    "coro": {
+     "end": 29.7,
+     "start": 16.6
+    },
+    "v1": {
+     "end": 69.8,
+     "start": 55.5
+    },
+    "v2": {
+     "end": 96.5,
+     "start": 83
+    },
+    "v3": {
+     "end": 123,
+     "start": 109.6
+    }
+   },
+   "refrao": "Eu sou madeira de beriba boa\nEu sou beriba de bom berimbau\nEu sou cana de cana caiana\nEu sou cana de canavial",
+   "refraoTranslation": "I'm wood of good beriba\nI'm beriba of good berimbau \nI'm cane from sugar cane\nI'm cane from sugar cane field",
+   "themes": [],
+   "title": "Eu só madeira de beriba boa",
+   "toque": [
+    "benguela"
+   ],
+   "translation": "I am wood; I bend, but I do not break.\nThey have even set fires, trying to burn me.\nI belong to the wild, I belong to nature;\nI am from this land I am capoeira.\n\nI am Mestre Bimba; I am from Bahia.\nI am Mestre Pastinha.\nI belong to the wider world—\nA mandigueiro, a player,\nOf Regional and Capoeira Angola.\n\nI am the sugarcane that yields sweet juice,\nThe molasses that turns into rapadura (hardened cane sugar).\nA mandigueiro, a player—\nRefined, pure capoeira.",
+   "updatedAt": "2026-12-02T07:32:34.715Z"
   },
   {
    "album": null,

@@ -18,6 +18,7 @@ export const STUDIO_ROUTES: Routes = [
       { path: 'songs', title: `Songs · ${TITLE}`, loadComponent: () => import('./studio-songs.component').then(m => m.StudioSongsComponent) },
       { path: 'songs/:id', title: `Edit song · ${TITLE}`, component: StudioEditorComponent, canDeactivate: [leaveEditor] },
       { path: 'add', title: `Add song · ${TITLE}`, component: StudioEditorComponent, canDeactivate: [leaveEditor] },
+      { path: 'members', title: `Members · ${TITLE}`, loadComponent: () => import('./studio-members.component').then(m => m.StudioMembersComponent) },
       { path: 'toques', title: `Toques · ${TITLE}`, loadComponent: () => import('./studio-toques.component').then(m => m.StudioToquesComponent) },
       { path: 'toques/:id', title: `Toque pattern · ${TITLE}`, loadComponent: () => import('./studio-toque-editor.component').then(m => m.StudioToqueEditorComponent), canDeactivate: [leaveEditor] },
       // The new admin briefly lived at /admin/new.

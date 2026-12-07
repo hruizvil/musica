@@ -130,6 +130,7 @@ export class StudioShellComponent {
     { link: '/admin', label: 'Overview', icon: 'home', exact: true, count: null },
     { link: '/admin/songs', label: 'Songs', icon: 'note', exact: false, count: computed(() => this.studio.songs().length) },
     { link: '/admin/toques', label: 'Toques', icon: 'drum', exact: false, count: computed(() => this.data.toques().length) },
+    { link: '/admin/members', label: 'Members', icon: 'user', exact: false, count: null },
   ];
 
   private url = toSignal(this.router.events.pipe(filter(e => e instanceof NavigationEnd), map(() => this.router.url)), { initialValue: this.router.url });

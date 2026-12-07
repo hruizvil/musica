@@ -39,11 +39,11 @@ const NO_VIDEO = 'rounded-full px-2 py-0.5 text-[11px] font-bold whitespace-nowr
         </div>
       } @else {
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 md:gap-3.5" [class.opacity-50]="loading()" [attr.aria-busy]="loading()">
-          <div [class]="tile">
+          <a routerLink="/admin/members" [class]="tile + ' hover:border-[var(--n-acc)]'">
             <div [class]="tileLabel">Members</div>
             <div [class]="tileValue">{{ stats.members().total }}</div>
             <div class="text-[12.5px]" [class]="stats.members().recent ? 'text-[var(--n-ok)] font-bold' : 'text-[var(--n-tx3)]'">+{{ stats.members().recent }} {{ stats.members().label }}</div>
-          </div>
+          </a>
           <div [class]="tile">
             <div [class]="tileLabel">Plays</div>
             <div [class]="tileValue">{{ stats.plays().toLocaleString('en-US') }}</div>

@@ -15,6 +15,9 @@ import { SONG_SNAPSHOT, SONG_SNAPSHOT_STATE, SONG_SNAPSHOT_URL, SongCollections,
 const OVERRIDES_CACHE_KEY = 'capoeira-overrides-cache';
 const EXTRA_CACHE_KEY = 'capoeira-extra-cache';
 const PATTERNS_CACHE_KEY = 'capoeira-patterns-cache';
+// The content version the cached song/pattern data corresponds to. While it matches the
+// one live doc, a visit reuses the cache instead of re-reading every song (see reconcile).
+const VERSION_CACHE_KEY = 'capoeira-content-version';
 
 /** Old toque id -> the id that replaced it. "Banguela" was a misspelling of the
  *  Benguela this school actually plays; the two were separate entries for a while,
@@ -193,8 +196,29 @@ export class DataService {
         error: () => { /* Firestore or the bundled songs cover it */ },
       });
     }
-    this.refreshOverrides();
-    this.refreshPatterns();
+    this.reconcile();
+  }
+
+  /** One small read decides the rest: if the live content version matches what our cached
+   *  songs were saved under, reuse the cache and skip re-reading every song and pattern.
+   *  Only when it differs (an admin edited) — or on a first visit — do the full read. */
+  private async reconcile(): Promise<void> {
+    let liveVersion: string | null = null;
+    try { liveVersion = await this.fb.getContentVersion(); } catch { /* offline / not configured */ }
+    const version = liveVersion ?? '0';
+
+    let cachedVersion: string | null = null;
+    try { cachedVersion = localStorage.getItem(VERSION_CACHE_KEY); } catch { /* storage blocked */ }
+
+    if (cachedVersion === version && this.seedFromCache()) {
+      // The cache is the live data; trust it and don't let a late snapshot overwrite it.
+      this.live = true;
+      this.livePatterns = true;
+      return;
+    }
+
+    await Promise.all([this.refreshOverrides(), this.refreshPatterns()]);
+    try { localStorage.setItem(VERSION_CACHE_KEY, version); } catch { /* best-effort */ }
   }
 
   /** Separate from the songs, so a problem reading patterns never holds the songs back. */

@@ -395,6 +395,21 @@ export class FirebaseService {
     await f.deleteDoc(f.doc(db, 'songs_extra', songId));
   }
 
+  // ── Content version (one read tells the site whether its cached songs are stale) ──
+
+  /** The current content version, or null if nothing has been saved yet. Public read. */
+  async getContentVersion(): Promise<string | null> {
+    const { db, f } = await this.ready();
+    const snap = await f.getDoc(f.doc(db, 'meta', 'content'));
+    return snap.exists() ? String(snap.data()['version'] ?? '') : null;
+  }
+
+  /** Bumps the content version after any song or pattern edit, so visitors re-read once. */
+  async bumpContentVersion(): Promise<void> {
+    const { db, f } = await this.ready();
+    await f.setDoc(f.doc(db, 'meta', 'content'), { version: Date.now().toString() });
+  }
+
   // ── Stats ─────────────────────────────────────────────────────────────────
 
   /** Adds 1 to one of today's counters, e.g. `play_<songId>` (see stats_daily in firestore.rules). */

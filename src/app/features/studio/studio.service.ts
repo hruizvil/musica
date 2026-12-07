@@ -149,6 +149,7 @@ export class StudioService {
       };
       await this.fb.saveExtraSong(clean(added));
       await this.data.refreshOverrides();
+      await this.fb.bumpContentVersion().catch(() => { /* visitors still get it on redeploy */ });
       return added.id;
     }
 
@@ -168,6 +169,7 @@ export class StudioService {
       await this.fb.saveSongOverride(song.id, clean(override));
     }
     await this.data.refreshOverrides();
+    await this.fb.bumpContentVersion().catch(() => { /* visitors still get it on redeploy */ });
     return song.id;
   }
 
@@ -175,6 +177,7 @@ export class StudioService {
   async savePattern(toqueId: string, strokes: Stroke[]): Promise<void> {
     await this.fb.saveToquePattern(toqueId, { strokes, updatedAt: new Date().toISOString() });
     await this.data.refreshPatterns();
+    await this.fb.bumpContentVersion().catch(() => { /* visitors still get it on redeploy */ });
   }
 
   patternMeta(toqueId: string) {
@@ -185,6 +188,7 @@ export class StudioService {
     if (this.data.extraSongIds().has(song.id)) await this.fb.deleteExtraSong(song.id);
     else await this.fb.markDeleted(song.id);
     await this.data.refreshOverrides();
+    await this.fb.bumpContentVersion().catch(() => { /* visitors still get it on redeploy */ });
   }
 
   /** A failed write, in words: an expired sign-in reads differently from a lost connection. */

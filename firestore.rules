@@ -29,6 +29,11 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
     }
+    // A single "content version" the public site reads to tell if its cached songs are stale.
+    match /meta/{doc} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
     // A user keeps their own lists; membershipActive is written only by the Stripe webhook
     // (Admin SDK, which bypasses these rules). Admins may read every user for the stats.
     match /users/{userId} {

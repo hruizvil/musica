@@ -101,6 +101,12 @@ export class StudioService {
     return this.data.songMeta().get(id) ?? null;
   }
 
+  /** The signed-in admin's name (or email), stamped on a saved song as `updatedBy`. */
+  private editorName(): string | null {
+    const u = this.fb.currentUser();
+    return (u?.displayName || u?.email || '').trim() || null;
+  }
+
   flash(message: string): void {
     this.toast.set(message);
     clearTimeout(this.toastTimer);
@@ -120,7 +126,7 @@ export class StudioService {
 
   /** Saves an existing song, or adds a new one when `song` is null. Returns the song's id. */
   async save(song: Song | null, d: Draft): Promise<string> {
-    const stamp = { updatedAt: new Date().toISOString() };
+    const stamp = { updatedAt: new Date().toISOString(), updatedBy: this.editorName() };
     const yt = youtubeId(d.youtube);
     const fields = {
       title: d.title.trim(), toque: d.toque, composer: orNull(d.composer),

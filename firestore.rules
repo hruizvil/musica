@@ -34,10 +34,10 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if request.auth != null && (request.auth.uid == userId || isAdmin());
       allow create: if request.auth != null && request.auth.uid == userId
-        && request.resource.data.keys().hasOnly(['email', 'displayName', 'membershipActive', 'createdAt', 'favorites', 'learnedSongs'])
+        && request.resource.data.keys().hasOnly(['email', 'displayName', 'membershipActive', 'createdAt', 'lastSeenAt', 'favorites', 'learnedSongs'])
         && request.resource.data.get('membershipActive', false) == false;
       allow update: if request.auth != null && request.auth.uid == userId
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email', 'displayName', 'favorites', 'learnedSongs']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email', 'displayName', 'lastSeenAt', 'favorites', 'learnedSongs']);
     }
 
     // Anonymous play/view counters, one doc per UTC day (id = days since 1970). Each write adds

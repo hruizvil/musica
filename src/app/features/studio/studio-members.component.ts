@@ -38,8 +38,8 @@ import { FirebaseService, Member } from '../../core/services/firebase.service';
                 <div class="text-[12.5px] text-[var(--n-tx3)] truncate">{{ m.email || 'No email' }}</div>
               </div>
               <div class="shrink-0 text-right">
-                <div class="text-[13px] font-semibold text-[var(--n-tx2)] tabular-nums">{{ joined(m) }}</div>
-                <div class="text-[12px] text-[var(--n-tx3)] tabular-nums">{{ m.liked }} liked · {{ m.learned }} learned</div>
+                <div class="text-[13px] font-semibold text-[var(--n-tx2)]">Last seen {{ lastSeen(m) }}</div>
+                <div class="text-[12px] text-[var(--n-tx3)] tabular-nums">{{ joined(m) }} · {{ m.liked }} liked · {{ m.learned }} learned</div>
               </div>
             </div>
           }
@@ -78,9 +78,23 @@ export class StudioMembersComponent {
   }
 
   joined(m: Member): string {
-    if (!m.createdAt) return 'Joined —';
-    const d = new Date(m.createdAt);
-    return Number.isNaN(d.getTime()) ? 'Joined —'
-      : 'Joined ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    const d = m.createdAt ? new Date(m.createdAt) : null;
+    return d && !Number.isNaN(d.getTime())
+      ? 'joined ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+      : 'joined —';
   }
+
+  /** Short relative time: Today / Yesterday / Nd ago / a date for older or missing stamps. */
+  lastSeen(m: Member): string {
+    const d = m.lastSeenAt ? new Date(m.lastSeenAt) : null;
+    if (!d || Number.isNaN(d.getTime())) return '—';
+    const days = Math.floor((this.startOfToday - this.startOf(d)) / 86_400_000);
+    if (days <= 0) return 'today';
+    if (days === 1) return 'yesterday';
+    if (days < 7) return days + ' days ago';
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  }
+
+  private readonly startOfToday = this.startOf(new Date());
+  private startOf(d: Date): number { return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
 }

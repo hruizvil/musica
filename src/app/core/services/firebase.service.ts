@@ -255,11 +255,13 @@ export class FirebaseService {
     const ref = f.doc(db, 'users', user.uid);
     const snap = await f.getDoc(ref);
     if (!snap.exists()) {
+      const now = new Date().toISOString();
       await f.setDoc(ref, {
         email: user.email ?? '',
         displayName: user.displayName ?? '',
         membershipActive: false,
-        createdAt: new Date().toISOString(),
+        createdAt: now,
+        lastSeenAt: now,
       });
     }
   }
@@ -272,6 +274,11 @@ export class FirebaseService {
       this.favorites.set(new Set(data['favorites'] ?? []));
       this.learnedSongs.set(new Set(data['learnedSongs'] ?? []));
       this.saveUserCache(uid);
+      // Stamp this visit for the admin's member list. Fire-and-forget on an existing doc only,
+      // so it never creates a record just for an admin who hasn't signed up as a member.
+      if (snap.exists()) {
+        void f.updateDoc(f.doc(db, 'users', uid), { lastSeenAt: new Date().toISOString() }).catch(() => { /* rules/offline: skip */ });
+      }
     } catch {
       // Offline or a failed read: keep this user's cached lists rather than blanking them.
       // Only someone else's cache (a shared phone) gets cleared.
@@ -430,6 +437,7 @@ export class FirebaseService {
         name: (data['displayName'] ?? '').trim(),
         email: (data['email'] ?? '').trim(),
         createdAt: data['createdAt'] ?? null,
+        lastSeenAt: data['lastSeenAt'] ?? null,
         membershipActive: data['membershipActive'] === true,
         liked: (data['favorites'] ?? []).length,
         learned: (data['learnedSongs'] ?? []).length,
@@ -457,6 +465,7 @@ export interface Member {
   name: string;
   email: string;
   createdAt: string | null;
+  lastSeenAt: string | null;
   membershipActive: boolean;
   liked: number;
   learned: number;

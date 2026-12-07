@@ -93,7 +93,8 @@ export class StudioOverviewComponent {
 
   added(id: string, date: string): string {
     const m = this.studio.meta(id);
-    return m?.at && m.at.slice(0, 10) !== date ? `Added ${shortDate(date)} · edited ${shortDate(m.at)}` : `Added ${shortDate(date)}`;
+    const base = m?.at && m.at.slice(0, 10) !== date ? `Added ${shortDate(date)} · edited ${shortDate(m.at)}` : `Added ${shortDate(date)}`;
+    return m?.by ? `${base} by ${m.by}` : base;
   }
 
   numColor(filter: string, value: number): string {
